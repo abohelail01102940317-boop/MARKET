@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة السوبر ماركت والكاشير الذكي</title>
+    <!-- استدعاء Tailwind CSS لتصميم عصري وسريع -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خط Cairo العربي -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+    <!-- شريط العنوان العلوي -->
+    <header class="bg-blue-600 text-white shadow-md py-4 px-6 flex justify-between items-center">
+        <h1 class="text-2xl font-bold">🛒 نظام السوبر ماركت والكاشير الذكي</h1>
+        <div id="sync-status" class="text-sm bg-blue-700 px-3 py-1 rounded-full">متصل بقاعدة البيانات</div>
+    </header>
+
+    <!-- محتوى التطبيق -->
+    <main class="flex-grow container mx-auto p-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- القسم الأيمن: نظام الكاشير (POS) -->
+        <section class="lg:col-span-2 bg-white rounded-xl shadow-md p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-gray-700">شاشة الكاشير والفاتورة</h2>
+                    <button onclick="loadProducts()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1 rounded text-sm transition">🔄 تحديث المنتجات</button>
+                </div>
+
+                <!-- إضافة منتج للفاتورة -->
+                <div class="mb-4 flex gap-2">
+                    <select id="product-select" class="flex-grow border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="">-- اختر المنتَج لإضافته للفاتورة --</option>
+                    </select>
+                    <button onclick="addToCart()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-semibold transition">إضافة</button>
+                </div>
+
+                <!-- جدول الفاتورة الحالية -->
+                <div class="overflow-x-auto max-h-72 overflow-y-auto border border-gray-200 rounded-lg mb-4">
+                    <table class="w-full text-right border-collapse">
+                        <thead class="bg-gray-100 text-gray-600 sticky top-0">
+                            <tr>
+                                <th class="p-3 border-b">المنتج</th>
+                                <th class="p-3 border-b">السعر</th>
+                                <th class="p-3 border-b">الكمية</th>
+                                <th class="p-3 border-b">الإجمالي</th>
+                                <th class="p-3 border-b">حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-items">
+                            <tr>
+                                <td colspan="5" class="text-center p-4 text-gray-400">الفاتورة فارغة حالياً</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- الحسابات وعملية الدفع -->
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <div class="flex justify-between text-lg font-bold mb-2">
+                    <span>إجمالي الفاتورة:</span>
+                    <span id="grand-total" class="text-blue-600">0.00 ج.م</span>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">المبلغ المدفوع:</label>
+                        <input type="number" id="paid-amount" oninput="calculateChange()" class="w-full border border-gray-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500" placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">الباقي للعميل:</label>
+                        <div id="change-amount" class="w-full bg-white border border-gray-300 rounded-lg p-2 font-bold text-green-600 flex items-center">0.00 ج.م</div>
+                    </div>
+                </div>
+                <button onclick="checkout()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold text-lg shadow transition">إتمام البيع وحفظ الفاتورة</button>
+            </div>
+        </section>
+
+        <!-- القسم الأيسر: إدارة المخزون وإضافة منتج -->
+        <section class="bg-white rounded-xl shadow-md p-6 flex flex-col justify-between">
+            <div>
+                <h2 class="text-xl font-bold text-gray-700 mb-4">إدارة المنتجات والمخزن</h2>
+                
+                <!-- نموذج إضافة منتج جديد -->
+                <form id="add-product-form" onsubmit="addNewProduct(event)" class="space-y-3 mb-6">
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">اسم المنتج</label>
+                        <input type="text" id="p-name" required class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">سعر الشراء</label>
+                            <input type="number" step="0.01" id="p-cost" required class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">سعر البيع</label>
+                            <input type="number" step="0.01" id="p-sell" required class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">الكمية المتوفرة</label>
+                            <input type="number" id="p-qty" required class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">الباركود (اختياري)</label>
+                            <input type="text" id="p-barcode" class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">التصنيف</label>
+                        <input type="text" id="p-cat" class="w-full border border-gray-300 rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" placeholder="مثال: مشروبات، ألبان...">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-semibold text-sm transition">➕ إضافة المنتج للمخزن</button>
+                </form>
+            </div>
+
+            <!-- عرض عدد المنتجات المسجلة -->
+            <div class="bg-blue-50 border border-blue-100 p-3 rounded-lg text-center">
+                <span class="text-sm text-gray-600">إجمالي أصناف المخزن: </span>
+                <span id="total-products-count" class="font-bold text-blue-600">0</span> صنف
+            </div>
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="bg-white border-t border-gray-200 text-center py-4 text-sm text-gray-500">
+        نظام السوبر ماركت الذكي يعمل عبر Google Sheets & Google Apps Script
+    </footer>
+
+    <!-- منطق البرمجة وتفاعل الـ JavaScript -->
+    <script>
+        // رابط الـ Web App الخاص بك الذي أرسلته
+        const API_URL = "https://script.google.com/macros/s/AKfycbymWEmW5ZRKJDaLd9gyencl1f6AB33Xp5qphiHweG-n6iERayzM8E57HCadonOUi74C/exec";
+        
+        let productsList = [];
+        let cart = [];
+
+        // تحميل المنتجات عند فتح الصفحة
+        window.onload = function() {
+            loadProducts();
+        };
+
+        // جلب المنتجات من Google Sheets
+        function loadProducts() {
+            const statusEl = document.getElementById('sync-status');
+            statusEl.innerText = "جاري المزامنة...";
+            
+            fetch(`${API_URL}?action=getProducts`)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.status === "success") {
+                        productsList = result.data;
+                        updateProductDropdown();
+                        document.getElementById('total-products-count').innerText = productsList.length;
+                        statusEl.innerText = "متصل بقاعدة البيانات";
+                    } else {
+                        statusEl.innerText = "خطأ في الجلب";
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    statusEl.innerText = "فشل الاتصال";
+                });
+        }
+
+        // تحديث قائمة المنتجات في شاشة الكاشير
+        function updateProductDropdown() {
+            const select = document.getElementById('product-select');
+            select.innerHTML = '<option value="">-- اختر المنتَج لإضافته للفاتورة --</option>';
+            
+            productsList.forEach((product, index) => {
+                let opt = document.createElement('option');
+                opt.value = index;
+                opt.text = `${product.name} (السعر: ${product.sellPrice} | المتبقي: ${product.quantity})`;
+                select.appendChild(opt);
+            });
+        }
+
+        // إضافة منتج إلى سلة الفاتورة
+        function addToCart() {
+            const select = document.getElementById('product-select');
+            const index = select.value;
+            if (index === "") return;
+
+            const product = productsList[index];
+            
+            // التحقق من توفر الكمية
+            if (product.quantity <= 0) {
+                alert("عذراً، هذا المنتج نفاذ من المخزن!");
+                return;
+            }
+
+            // البحث إذا كان المنتج موجود مسبقاً في السلة
+            let existingItem = cart.find(item => item.barcode === product.barcode || item.name === product.name);
+            
+            if (existingItem) {
+                if (existingItem.quantity < product.quantity) {
+                    existingItem.quantity++;
+                } else {
+                    alert("الكمية المطلوبة تتجاوز المتاح في المخزن!");
+                    return;
+                }
+            } else {
+                cart.push({
+                    barcode: product.barcode,
+                    name: product.name,
+                    sellPrice: parseFloat(product.sellPrice),
+                    quantity: 1,
+                    maxQty: product.quantity
+                });
+            }
+
+            renderCart();
+            select.value = "";
+        }
+
+        // رسم محتويات جدول الفاتورة
+        function renderCart() {
+            const tbody = document.getElementById('cart-items');
+            tbody.innerHTML = "";
+
+            if (cart.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-gray-400">الفاتورة فارغة حالياً</td></tr>`;
+                document.getElementById('grand-total').innerText = "0.00 ج.م";
+                calculateChange();
+                return;
+            }
+
+            let grandTotal = 0;
+
+            cart.forEach((item, index) => {
+                let totalItemPrice = item.sellPrice * item.quantity;
+                grandTotal += totalItemPrice;
+
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-3">${item.name}</td>
+                        <td class="p-3">${item.sellPrice} ج.م</td>
+                        <td class="p-3">
+                            <input type="number" min="1" max="${item.maxQty}" value="${item.quantity}" onchange="updateCartQty(${index}, this.value)" class="w-16 border rounded p-1 text-center">
+                        </td>
+                        <td class="p-3 font-semibold">${totalItemPrice.toFixed(2)} ج.م</td>
+                        <td class="p-3">
+                            <button onclick="removeFromCart(${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('grand-total').innerText = grandTotal.toFixed(2) + " ج.م";
+            calculateChange();
+        }
+
+        // تحديث كمية عنصر داخل السلة
+        function updateCartQty(index, newQty) {
+            let qty = parseInt(newQty);
+            if (qty > cart[index].maxQty) {
+                alert("الكمية المتاحة في المخزن لا تكفي!");
+                renderCart();
+                return;
+            }
+            if (qty <= 0) {
+                removeFromCart(index);
+            } else {
+                cart[index].quantity = qty;
+                renderCart();
+            }
+        }
+
+        // حذف عنصر من السلة
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            renderCart();
+        }
+
+        // حساب الباقي للعميل
+        function calculateChange() {
+            let grandTotal = cart.reduce((sum, item) => sum + (item.sellPrice * item.quantity), 0);
+            let paid = parseFloat(document.getElementById('paid-amount').value) || 0;
+            let change = paid - grandTotal;
+            
+            const changeEl = document.getElementById('change-amount');
+            if (change >= 0) {
+                changeEl.innerText = change.toFixed(2) + " ج.م";
+                changeEl.className = "w-full bg-white border border-gray-300 rounded-lg p-2 font-bold text-green-600 flex items-center";
+            } else {
+                changeEl.innerText = "المبلغ غير كافٍ";
+                changeEl.className = "w-full bg-white border border-gray-300 rounded-lg p-2 font-bold text-red-600 flex items-center";
+            }
+        }
+
+        // إضافة منتج جديد للمخزن عبر الـ API
+        function addNewProduct(event) {
+            event.preventDefault();
+            
+            const productData = {
+                action: "addProduct",
+                product: {
+                    name: document.getElementById('p-name').value,
+                    costPrice: document.getElementById('p-cost').value,
+                    sellPrice: document.getElementById('p-sell').value,
+                    quantity: document.getElementById('p-qty').value,
+                    barcode: document.getElementById('p-barcode').value || "N/A",
+                    category: document.getElementById('p-cat').value || "عام"
+                }
+            };
+
+            const statusEl = document.getElementById('sync-status');
+            statusEl.innerText = "جاري الإضافة...";
+
+            fetch(API_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify(productData)
+            }).then(() => {
+                alert("تم إرسال طلب إضافة المنتج بنجاح!");
+                document.getElementById('add-product-form').reset();
+                setTimeout(loadProducts, 1500); // إعادة تحميل المنتجات بعد ثوانٍ لتحديث القائمة
+            }).catch(error => {
+                console.error('Error:', error);
+                alert("حدث خطأ أثناء الإضافة");
+                statusEl.innerText = "خطأ في الاتصال";
+            });
+        }
+
+        // إتمام البيع وحفظ الفاتورة وخصم المخزون
+        function checkout() {
+            if (cart.length === 0) {
+                alert("الفاتورة فارغة!");
+                return;
+            }
+
+            let grandTotal = cart.reduce((sum, item) => sum + (item.sellPrice * item.quantity), 0);
+            let paid = parseFloat(document.getElementById('paid-amount').value) || 0;
+
+            if (paid < grandTotal) {
+                alert("المبلغ المدفوع أقل من إجمالي الفاتورة!");
+                return;
+            }
+
+            const saleData = {
+                action: "addSale",
+                sale: {
+                    invoiceId: "INV-" + Math.floor(100000 + Math.random() * 900000),
+                    totalAmount: grandTotal,
+                    paidAmount: paid,
+                    changeAmount: paid - grandTotal,
+                    items: cart
+                }
+            };
+
+            const statusEl = document.getElementById('sync-status');
+            statusEl.innerText = "جاري تسجيل البيع...";
+
+            fetch(API_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify(saleData)
+            }).then(() => {
+                alert("تم إتمام عملية البيع بنجاح وتحديث المخزون!");
+                cart = [];
+                document.getElementById('paid-amount').value = "";
+                renderCart();
+                setTimeout(loadProducts, 2000); // تحديث المخزون
+            }).catch(error => {
+                console.error('Error:', error);
+                alert("حدث خطأ أثناء إتمام البيع");
+                statusEl.innerText = "خطأ في الاتصال";
+            });
+        }
+    </script>
+</body>
+</html>
